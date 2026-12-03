@@ -1,10 +1,19 @@
 import pkg from "../../../package.json" with { type: "json" };
 
+// Fork build (kaseru): `tag` marks the version shown in the UI so a fork build
+// is recognisable; `updatesDisabled` turns off the npm update check/installer,
+// which would install upstream `9router` over this build.
+export const FORK_CONFIG = {
+  tag: "kaseru",
+  updatesDisabled: true,
+};
+
 // App configuration
 export const APP_CONFIG = {
   name: "9Router Proxy",
   description: "AI Infrastructure Management",
   version: pkg.version,
+  displayVersion: FORK_CONFIG.tag ? `${pkg.version}-${FORK_CONFIG.tag}` : pkg.version,
 };
 
 // GitHub configuration

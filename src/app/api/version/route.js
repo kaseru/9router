@@ -1,5 +1,6 @@
 import https from "https";
 import pkg from "../../../../package.json" with { type: "json" };
+import { FORK_CONFIG } from "@/shared/constants/config";
 
 const NPM_PACKAGE_NAME = "9router";
 const VERSION_CACHE_TTL_MS = 3600000; // cache npm latest lookup for 1h
@@ -53,6 +54,10 @@ async function getLatestVersionCached() {
 }
 
 export async function GET() {
+  // Fork build: never look up (or offer) upstream npm releases.
+  if (FORK_CONFIG.updatesDisabled) {
+    return Response.json({ currentVersion: pkg.version, latestVersion: null, hasUpdate: false });
+  }
   const latestVersion = await getLatestVersionCached();
   const currentVersion = pkg.version;
   const hasUpdate = latestVersion ? compareVersions(latestVersion, currentVersion) > 0 : false;
