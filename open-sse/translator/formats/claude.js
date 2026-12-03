@@ -9,6 +9,8 @@ import { PROVIDERS } from "../../providers/index.js";
 import { getCapabilitiesForModel } from "../../providers/capabilities.js";
 import { isDeepSeekModel } from "../../providers/models/helpers.js";
 import { DEFAULT_MAX_TOKENS } from "../../config/runtimeConfig.js";
+import { CLAUDE_SYSTEM_PROMPT } from "../../config/appConstants.js";
+import { stripAnthropicBillingHeader } from "../concerns/message.js";
 
 const CACHE_CONTROL_5M = { type: "ephemeral" };
 const CACHE_CONTROL_1H = { type: "ephemeral", ttl: "1h" };
@@ -492,7 +494,42 @@ export function hoistToolResultImages(body) {
   return touched ? { ...body, messages } : body;
 }
 
+// Drop Claude Code identity from the system prompt: the "You are Claude Code…"
+// block (injected by openai-to-claude, or sent by a Claude Code client) and the
+// x-anthropic-billing-header line. Only blocks that are exactly the identity
+// are removed — the client's own system text is kept as-is.
+const isClaudeCodeIdentityText = (text) =>
+  typeof text === "string" && text.trim() === CLAUDE_SYSTEM_PROMPT;
+
+export function stripClaudeCodeSystemIdentity(body) {
+  if (!body || body.system === undefined) return body;
+  if (typeof body.system === "string") {
+    const text = stripAnthropicBillingHeader(body.system);
+    if (!text.trim() || isClaudeCodeIdentityText(text)) delete body.system;
+    else body.system = text;
+    return body;
+  }
+  if (!Array.isArray(body.system)) return body;
+  const system = [];
+  for (const block of body.system) {
+    if (block?.type !== CLAUDE_BLOCK.TEXT || typeof block.text !== "string") { system.push(block); continue; }
+    const text = stripAnthropicBillingHeader(block.text);
+    if (!text.trim() || isClaudeCodeIdentityText(text)) continue;
+    system.push(text === block.text ? block : { ...block, text });
+  }
+  if (system.length > 0) body.system = system;
+  else delete body.system;
+  return body;
+}
+
 export function prepareClaudeRequest(body, provider = null, apiKey = null, connectionId = null, rawHeaders = null, sessionId = null) {
+  // `anthropic` (first-party API key) must not look like Claude Code: Anthropic
+  // bills Claude Code traffic outside promotional credits (#4739). The OAuth
+  // `claude` provider keeps the identity — it needs it to be accepted.
+  if (provider === "anthropic") {
+    stripClaudeCodeSystemIdentity(body);
+  }
+
   // quirk: MiniMax's Claude-compatible endpoint rejects Anthropic's output_config (400 invalid params)
   if (PROVIDERS[provider]?.quirks?.dropOutputConfig) {
     delete body.output_config;

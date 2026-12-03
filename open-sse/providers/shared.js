@@ -90,6 +90,29 @@ export function mergeAnthropicBeta(...values) {
   return [...new Set(flags)].join(",");
 }
 
+// Beta flag Anthropic uses to classify a request as Claude Code traffic.
+export const CLAUDE_CODE_BETA = "claude-code-20250219";
+
+// Remove Claude Code identity from outbound headers, in place. Used for upstreams
+// that must NOT be billed/treated as Claude Code: the `anthropic` API-key provider
+// (Claude Code traffic is excluded from promotional credits) and third-party
+// anthropic-compatible gateways. Other beta flags are kept untouched.
+export function stripClaudeCodeIdentityHeaders(headers) {
+  for (const key of Object.keys(headers)) {
+    const lower = key.toLowerCase();
+    if (lower === "anthropic-beta") {
+      const filtered = mergeAnthropicBeta(headers[key]).split(",").filter((f) => f && f !== CLAUDE_CODE_BETA).join(",");
+      if (filtered) headers[key] = filtered;
+      else delete headers[key];
+    } else if (lower === "x-app" || lower === "anthropic-dangerous-direct-browser-access") {
+      delete headers[key];
+    } else if (lower === "user-agent" && /claude-cli|claude-code/i.test(String(headers[key]))) {
+      delete headers[key];
+    }
+  }
+  return headers;
+}
+
 // Shared baseUrls
 export const KIMI_CODING_BASE_URL = "https://api.kimi.com/coding/v1/messages";
 

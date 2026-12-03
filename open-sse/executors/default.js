@@ -1,7 +1,7 @@
 import { BaseExecutor } from "./base.js";
 import { randomUUID } from "node:crypto";
 import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
-import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, selectAnthropicBeta, mergeAnthropicBeta } from "../providers/shared.js";
+import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, selectAnthropicBeta, mergeAnthropicBeta, stripClaudeCodeIdentityHeaders } from "../providers/shared.js";
 import { resolveOpenAICompatibleApiType } from "../services/provider.js";
 import { OAUTH_ENDPOINTS, buildKimiHeaders, NOUS_ATTRIBUTION } from "../config/appConstants.js";
 import { buildClineHeaders } from "../shared/clineAuth.js";
@@ -240,6 +240,14 @@ export class DefaultExecutor extends BaseExecutor {
       headers["Anthropic-Beta"] = mergeAnthropicBeta(selectAnthropicBeta(model, body), clientBeta);
     } else if (this.provider === "anthropic" && clientBeta) {
       headers["Anthropic-Beta"] = mergeAnthropicBeta(headers["Anthropic-Beta"], clientBeta);
+    }
+
+    // `anthropic` = first-party API key. Anything marking the request as Claude
+    // Code (beta flag, X-App: cli, claude-cli UA) makes Anthropic bill it as
+    // Claude Code traffic, which is excluded from promotional credits (#4739).
+    // Runs last so a client-forwarded `anthropic-beta` can't reintroduce it.
+    if (this.provider === "anthropic") {
+      stripClaudeCodeIdentityHeaders(headers);
     }
 
     // Claude OAuth: align x-claude-code-session-id with metadata.user_id.session_id if missing

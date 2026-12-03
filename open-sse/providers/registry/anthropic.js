@@ -18,7 +18,9 @@ export default {
     format: "claude",
     headers: {
       "anthropic-version": "2023-06-01",
-      "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
+      // No claude-code-20250219 here: an API-key request carrying it is billed as
+      // Claude Code traffic, which skips promotional credits (#4739).
+      "Anthropic-Beta": "interleaved-thinking-2025-05-14",
     },
   },
   models: [
