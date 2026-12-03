@@ -23,6 +23,7 @@ const EXCLUDE_PATTERNS = [
   "*.log",          // Log files
   "tmp",            // Temp files
   ".DS_Store",      // macOS files
+  ".build-home",    // Build-time HOME: Next traces it into standalone with a jwt-secret + sqlite db
 ];
 
 function shouldExclude(name) {
