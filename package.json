@@ -17,6 +17,8 @@
     "build:bun": "bun --bun next build --webpack",
     "start:bun": "bun ./.next/standalone/custom-server.js",
     "cli:pack": "npm --prefix cli run pack:cli",
+    "cli:install-local": "bash scripts/install-fork.sh",
+    "cli:publish-fork": "bash scripts/publish-fork.sh",
     "cli:publish": "npm --prefix cli run publish:cli"
   },
   "dependencies": {
