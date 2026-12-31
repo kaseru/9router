@@ -26,6 +26,10 @@ async function setupTestContext(nodeData) {
     getProviderConnections,
   } = await import("@/models/index.js");
 
+  // The route re-checks dashboard auth; this suite is about connection creation, not login.
+  const { updateSettings } = await import("@/lib/localDb");
+  await updateSettings({ requireLogin: false });
+
   const node = await createProviderNode(nodeData);
 
   return {

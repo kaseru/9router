@@ -56,6 +56,9 @@ describe("Bedrock connection API secrets", () => {
     ({ GET: listConnections, POST: createConnection } = await import("@/app/api/providers/route.js"));
     ({ GET: getConnection, PUT: updateConnection } = await import("@/app/api/providers/[id]/route.js"));
     ({ getProviderConnectionById: getStoredConnection } = await import("@/models/index.js"));
+    // Routes re-check dashboard auth; this suite is about response redaction, not login.
+    const { updateSettings } = await import("@/lib/localDb");
+    await updateSettings({ requireLogin: false });
   });
 
   afterEach(() => {

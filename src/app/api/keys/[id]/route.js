@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { isDashboardRequestAuthorized } from "@/lib/auth/dashboardSession";
 import { deleteApiKey, getApiKeyById, updateApiKey } from "@/lib/localDb";
 import { validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 
 // GET /api/keys/[id] - Get single key
 export async function GET(request, { params }) {
   try {
+    if (!(await isDashboardRequestAuthorized(request))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = await params;
     const key = await getApiKeyById(id);
     if (!key) {
@@ -20,6 +24,9 @@ export async function GET(request, { params }) {
 // PUT /api/keys/[id] - Update key
 export async function PUT(request, { params }) {
   try {
+    if (!(await isDashboardRequestAuthorized(request))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = await params;
     const body = await request.json();
     const { isActive, access } = body;
@@ -49,6 +56,9 @@ export async function PUT(request, { params }) {
 // DELETE /api/keys/[id] - Delete API key
 export async function DELETE(request, { params }) {
   try {
+    if (!(await isDashboardRequestAuthorized(request))) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { id } = await params;
 
     const deleted = await deleteApiKey(id);
